@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'">
+<title>Arnouds Paperless</title>
+<style>
+:root{--bg:#F2F2F8;--card:#fff;--ink:#14142B;--muted:#55556E;--accent:#4A3AD9;--accent-text:#4A3AD9;--hero2:#6455EC;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0F0F1A;--card:#1C1C2E;--ink:#F1F0FA;--muted:#ACABC4;--accent:#5B4BE0;--accent-text:#A99FFF;--hero2:#6C5CEB;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;font-size:15px}
+main{padding:22px 20px 120px;display:flex;flex-direction:column;gap:18px;max-width:640px;margin:0 auto}
+h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.03em;overflow-wrap:anywhere}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;text-align:left}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sq{width:44px;height:44px;flex:none;border-radius:14px;background:var(--card);display:flex;align-items:center;justify-content:center}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+input{width:100%;height:54px;padding:0 18px;border:2px solid transparent;border-radius:18px;background:var(--card);font-size:16px}
+input:focus{outline:0;border-color:var(--accent)}
+label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:13px}
+.primary{height:56px;flex:none;border-radius:20px;background:var(--accent);color:#fff;font-weight:800;text-align:center;width:100%}
+.secondary{height:52px;flex:none;border-radius:18px;background:var(--card);font-weight:700;text-align:center;width:100%}
+.hero{position:relative;height:220px;border-radius:28px;background:var(--accent);color:#fff;overflow:hidden;width:100%}
+.hero:before{content:"";position:absolute;right:-50px;top:-60px;width:240px;height:240px;border-radius:50%;background:var(--hero2)}
+.hero img{position:absolute;right:22px;top:28px;width:146px;height:206px;object-fit:cover;object-position:top;transform:rotate(7deg);border-radius:10px;background:#fff;box-shadow:0 10px 22px #0004}
+.hero div{position:absolute;left:20px;top:20px;bottom:20px;right:174px;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+.hero em{margin-bottom:auto;align-self:flex-start;padding:5px 12px;border-radius:99px;background:#fff;color:#33269E;font-style:normal;font-size:12px;font-weight:800}
+.hero b{font-size:18px;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.cats{display:flex;gap:14px;overflow-x:auto;flex:none}
+.cat{flex:none;width:72px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:700}
+.cat i{width:72px;height:72px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:28px;font-weight:800}
+.cat span{max-width:72px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cat.on i{outline:3px solid var(--accent-text);outline-offset:-3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}
+.doc{display:flex;flex-direction:column;gap:8px;min-width:0}
+.art{display:block;height:210px;border-radius:22px;padding:22px 24px 0;overflow:hidden}
+.art img{width:100%;height:220px;object-fit:cover;object-position:top;border-radius:10px;background:#fff;box-shadow:0 8px 20px #0003}
+.doc b{font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+small,.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.note{padding:14px 16px;border-radius:18px;background:var(--card);display:flex;flex-direction:column;gap:8px}
+.note .row{display:flex;gap:20px}
+.link{color:var(--accent-text);font-weight:800;min-height:32px}
+.preview{border-radius:28px;padding:24px}
+.preview img{display:block;width:100%;border-radius:12px;background:#fff;box-shadow:0 10px 24px #0004}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills span{padding:7px 14px;border-radius:99px;font-size:13px;font-weight:800}
+nav{position:fixed;left:0;right:0;bottom:0;height:80px;background:var(--card);display:flex;align-items:center;justify-content:space-around}
+nav button{width:96px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:700;color:var(--muted)}
+nav button.on{color:var(--accent-text)}
+nav .scan{width:82px;height:82px;margin-top:-42px;border-radius:30px;background:var(--accent);border:5px solid var(--bg);color:#fff}
+nav .scan svg{width:34px;height:34px}
+.shade{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;z-index:2}
+.sheet{width:100%;background:var(--bg);border-radius:28px 28px 0 0;padding:22px 20px 28px;display:flex;flex-direction:column;gap:12px}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;height:48px;border-radius:16px;background:var(--card);text-align:center;font-weight:700}
+.seg button.on{background:var(--accent);color:#fff}
+.toast{position:fixed;left:20px;right:20px;bottom:104px;padding:16px 18px;border-radius:18px;background:var(--ink);color:var(--bg);font-weight:700;z-index:3}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="main"></main>
+<nav id="nav" hidden></nav>
+<div id="shade" class="shade" hidden></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script>
+"use strict";
+const ICON = {
+  home:'<path d="m4 11 8-7 8 7v9H4z"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  gear:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'
+};
+const $ = id => document.getElementById(id);
+const settings = () => JSON.parse(Native.settings());
+const icon = name => { const s = document.createElement('span'); s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[name] + '</svg>'; return s.firstChild; };
+// Teksten van de server gaan altijd als tekst in de pagina, nooit als HTML.
+function el(tag, props, ...kids) {
+  const node = document.createElement(tag);
+  Object.assign(node, props || {});
+  node.append(...kids.filter(k => k !== null && k !== undefined && k !== false));
+  return node;
+}
+const waiting = new Map();
+let nextRequest = 1;
+const get = path => new Promise((resolve, reject) => {
+  const id = nextRequest++;
+  waiting.set(id, {resolve, reject});
+  Native.get(id, path);
+});
+
+let tags = new Map(), people = new Map(), types = new Map();
+let view = {name:'home'}, history_ = [], generation = 0;
+let queueCount = 0, queueError = '', toastTimer;
+
+const colorOf = doc => (doc.tags.map(id => tags.get(id)).find(t => t && !t.is_inbox_tag && t.color) || {}).color || '#8F86F0';
+const textOn = hex => { const n = parseInt(hex.slice(1), 16); return ((n>>16)*299 + (n>>8&255)*587 + (n&255)*114) / 1000 > 140 ? '#14142B' : '#FFFFFF'; };
+function dateOf(doc) {
+  const d = new Date(String(doc.created).slice(0,10) + 'T12:00:00');
+  return isNaN(d) ? '' : d.toLocaleDateString('nl-NL', {day:'numeric', month:'short', year:'numeric'});
+}
+const thumb = doc => el('img', {src:'/thumb/' + doc.id, alt:'', loading:'lazy'});
+
+function toast(text) {
+  const t = $('toast'); t.textContent = text; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 4000);
+}
+function go(next) { history_.push(view); view = next; render(); window.scrollTo(0,0); }
+function root(name) { history_ = []; view = {name}; render(); window.scrollTo(0,0); }
+
+function card(doc) {
+  const art = el('span', {className:'art'}, thumb(doc));
+  art.style.background = colorOf(doc);
+  return el('button', {className:'doc', onclick:() => go({name:'doc', doc})}, art, el('b', {textContent:doc.title}),
+    el('small', {textContent:[people.get(doc.correspondent), dateOf(doc)].filter(Boolean).join(' · ')}));
+}
+function category(tag, on, onclick) {
+  const dot = el('i', {textContent:tag.name.slice(0,1).toUpperCase()});
+  dot.style.background = tag.color || '#8F86F0';
+  dot.style.color = textOn(tag.color || '#8F86F0');
+  return el('button', {className:'cat' + (on ? ' on' : ''), onclick}, dot, el('span', {textContent:tag.name}));
+}
+const topTags = () => [...tags.values()].filter(t => !t.is_inbox_tag && t.document_count !== 0)
+  .sort((a,b) => (b.document_count||0) - (a.document_count||0)).slice(0,12);
+
+async function loadNames() {
+  const [t, c, d] = await Promise.all(['tags','correspondents','document_types'].map(k => get('/api/' + k + '/?page_size=1000')));
+  tags = new Map(t.results.map(x => [x.id, x]));
+  people = new Map(c.results.map(x => [x.id, x.name]));
+  types = new Map(d.results.map(x => [x.id, x.name]));
+}
+
+function queueNote() {
+  const box = el('div', {id:'queue', className:'note', hidden:queueCount === 0});
+  if (!queueCount) return box;
+  box.append(el('b', {textContent: queueError ? queueCount + ' nog niet verstuurd' : queueCount + ' wordt verstuurd…'}));
+  if (queueError) box.append(el('small', {textContent:queueError}), el('div', {className:'row'},
+    el('button', {className:'link', textContent:'Opnieuw proberen', onclick:() => Native.retry()}),
+    el('button', {className:'link', textContent:'Weggooien', onclick:() => { if (confirm('Wachtende bestanden weggooien? Ze zijn nog niet in Paperless.')) Native.discardQueue(); }})));
+  return box;
+}
+
+// Een pagina documenten in het raster, met 'Meer laden' zolang er meer is.
+async function documents(grid, more, params, page) {
+  const mine = generation;
+  const data = await get('/api/documents/?page_size=20&truncate_content=true&page=' + page + params);
+  if (mine !== generation) return null;
+  grid.append(...data.results.map(card));
+  more.hidden = !data.next;
+  more.onclick = () => { more.hidden = true; documents(grid, more, params, page + 1).catch(e => { more.hidden = false; toast(e.message); }); };
+  return data;
+}
+
+async function home(main) {
+  const mine = generation;
+  const hero = el('div'), cats = el('div', {className:'cats'}), grid = el('div', {className:'grid'});
+  const more = el('button', {className:'secondary', textContent:'Meer laden', hidden:true});
+  const status = el('div', {className:'muted', textContent:'Laden…'});
+  main.append(el('div', {className:'top'}, el('h1', {textContent:'Jouw archief'}),
+    el('button', {className:'sq', ariaLabel:'Instellingen', onclick:() => go({name:'settings'})}, icon('gear'))),
+    queueNote(), hero, cats, status, grid, more);
+  await loadNames();
+  const data = await get('/api/documents/?page_size=21&truncate_content=true&ordering=-added');
+  if (mine !== generation) return;
+  status.textContent = data.count ? '' : 'Nog geen documenten. Tik op de camera om te beginnen.';
+  status.hidden = !!data.count;
+  const [first, ...rest] = data.results;
+  if (first) hero.append(el('button', {className:'hero', onclick:() => go({name:'doc', doc:first})}, thumb(first),
+    el('div', null, el('em', {textContent:'Net binnen'}), el('b', {textContent:first.title}), el('span', {textContent:dateOf(first)}))));
+  cats.append(...topTags().map(t => category(t, false, () => go({name:'search', tag:t.id, query:''}))));
+  grid.append(...rest.map(card));
+  more.textContent = 'Alle documenten bekijken';
+  more.hidden = data.count <= 21;
+  more.onclick = () => root('search');
+}
+
+async function search(main) {
+  const state = view;
+  state.query = state.query || '';
+  const input = el('input', {type:'search', placeholder:'Woord, afzender of label', value:state.query, ariaLabel:'Zoeken'});
+  const cats = el('div', {className:'cats'}), status = el('small'), grid = el('div', {className:'grid'});
+  const more = el('button', {className:'secondary', textContent:'Meer laden', hidden:true});
+  main.append(el('h1', {textContent:'Zoeken'}), input, cats, status, grid, more);
+  let timer, run = 0;
+  const load = async () => {
+    const mine = ++run;
+    grid.replaceChildren(); more.hidden = true; status.textContent = 'Zoeken…';
+    const target = el('div');
+    let params = state.query ? '&query=' + encodeURIComponent(state.query) : '&ordering=-created';
+    if (state.tag) params += '&tags__id__all=' + state.tag;
+    try {
+      const data = await documents(target, more, params, 1);
+      if (!data || mine !== run) return;
+      grid.append(...target.children);
+      status.textContent = data.count + (data.count === 1 ? ' document' : ' documenten');
+      more.onclick = () => { const page = Math.floor(grid.children.length / 20) + 1; more.hidden = true; documents(grid, more, params, page).catch(e => toast(e.message)); };
+    } catch (e) { if (mine === run) status.textContent = e.message; }
+  };
+  const drawTags = () => cats.replaceChildren(...topTags().map(t => category(t, state.tag === t.id, () => {
+    state.tag = state.tag === t.id ? null : t.id; drawTags(); load();
+  })));
+  input.oninput = () => { state.query = input.value.trim(); clearTimeout(timer); timer = setTimeout(load, 350); };
+  if (!tags.size) await loadNames();
+  drawTags();
+  await load();
+}
+
+function doc(main) {
+  const d = view.doc;
+  const preview = el('div', {className:'preview'}, el('img', {src:'/thumb/' + d.id, alt:'Eerste pagina van ' + d.title}));
+  preview.style.background = colorOf(d);
+  const pills = el('div', {className:'pills'});
+  for (const t of d.tags.map(id => tags.get(id)).filter(Boolean)) {
+    const pill = el('span', {textContent:t.name});
+    pill.style.background = t.color || '#8F86F0'; pill.style.color = textOn(t.color || '#8F86F0');
+    pills.append(pill);
+  }
+  const open = share => { toast('Document ophalen…'); Native.open(d.id, share); };
+  main.append(el('button', {className:'sq', ariaLabel:'Terug', onclick:() => app.back()}, icon('back')),
+    preview, el('h1', {textContent:d.title}),
+    el('small', {textContent:[people.get(d.correspondent), dateOf(d), types.get(d.document_type)].filter(Boolean).join(' · ')}),
+    pills,
+    el('button', {className:'primary', textContent:'Openen', onclick:() => open(false)}),
+    el('button', {className:'secondary', textContent:'Delen', onclick:() => open(true)}));
+}
+
+function field(label, props) {
+  const input = el('input', Object.assign({autocapitalize:'off', autocomplete:'off', spellcheck:false}, props));
+  return [el('label', null, label, input), input];
+}
+function login(main) {
+  const s = settings();
+  const [l1, url] = field('Adres thuis', {type:'url', value:s.url || '', placeholder:'http://192.168.x.x:8000'});
+  const [l2, url2] = field('Adres onderweg (Tailscale, mag leeg)', {type:'url', value:s.url2 || '', placeholder:'http://100.x.y.z:8000'});
+  const [l3, user] = field('Gebruikersnaam', {type:'text'});
+  const [l4, pass] = field('Wachtwoord', {type:'password'});
+  const [l5, token] = field('Of een API-token (mag leeg)', {type:'password'});
+  const button = el('button', {id:'login', className:'primary', textContent:'Verbinden', onclick:() => {
+    button.disabled = true; button.textContent = 'Verbinden…';
+    Native.login(url.value, url2.value, user.value.trim(), pass.value, token.value);
+  }});
+  main.append(el('h1', {textContent:'Verbind met Paperless'}),
+    el('div', {className:'muted', textContent:'Je wachtwoord wordt niet bewaard, alleen het token dat Paperless teruggeeft.'}),
+    queueNote(), l1, l2, l3, l4, l5, button);
+}
+
+function settingsView(main) {
+  const s = settings();
+  const seg = el('div', {className:'seg'}, ...[['system','Systeem'],['light','Licht'],['dark','Donker']].map(([value, text]) =>
+    el('button', {textContent:text, className:s.theme === value ? 'on' : '', onclick:e => {
+      [...seg.children].forEach(b => b.className = ''); e.target.className = 'on'; Native.theme(value);
+    }})));
+  main.append(el('div', {className:'top'}, el('button', {className:'sq', ariaLabel:'Terug', onclick:() => app.back()}, icon('back'))),
+    el('h1', {textContent:'Instellingen'}), el('b', {textContent:'Weergave'}), seg,
+    el('div', {className:'muted', textContent:'Server: ' + s.url + (s.url2 ? ' en ' + s.url2 : '')}),
+    el('button', {className:'secondary', textContent:'Uitloggen', onclick:() => { Native.logout(); root('home'); }}));
+}
+
+function addSheet() {
+  const shade = $('shade');
+  const choose = action => () => { shade.hidden = true; action(); };
+  shade.replaceChildren(el('div', {className:'sheet'},
+    el('b', {textContent:'Toevoegen'}),
+    el('div', {className:'muted', textContent:'Kies en klaar. Je hoeft niets in te vullen.'}),
+    el('button', {className:'primary', textContent:'Scannen', onclick:choose(() => Native.scan())}),
+    el('button', {className:'secondary', textContent:'Foto kiezen', onclick:choose(() => Native.pick(true))}),
+    el('button', {className:'secondary', textContent:'Bestand kiezen', onclick:choose(() => Native.pick(false))})));
+  shade.onclick = e => { if (e.target === shade) shade.hidden = true; };
+  shade.hidden = false;
+}
+
+function drawNav(active) {
+  const item = (name, glyph, text) => el('button', {className:active === name ? 'on' : '', onclick:() => root(name)}, icon(glyph), text);
+  $('nav').replaceChildren(item('home','home','Thuis'),
+    el('button', {className:'scan', ariaLabel:'Document toevoegen', onclick:addSheet}, icon('cam')),
+    item('search','search','Zoeken'));
+}
+
+function render() {
+  generation++;
+  const main = $('main'), loggedIn = settings().loggedIn;
+  main.replaceChildren();
+  $('shade').hidden = true;
+  $('nav').hidden = !loggedIn || view.name === 'doc' || view.name === 'settings';
+  drawNav(view.name);
+  const screen = !loggedIn ? login : {home, search, doc, settings:settingsView}[view.name];
+  const mine = generation;
+  Promise.resolve(screen(main)).catch(e => {
+    if (mine !== generation) return;
+    main.append(el('div', {className:'note'}, el('b', {textContent:'Dat lukte niet'}), el('small', {textContent:e.message}),
+      el('div', {className:'row'}, el('button', {className:'link', textContent:'Opnieuw', onclick:render}),
+        el('button', {className:'link', textContent:'Instellingen', onclick:() => go({name:'settings'})}))));
+  });
+}
+
+window.app = {
+  reply(id, ok, body) {
+    const w = waiting.get(id);
+    if (!w) return;
+    waiting.delete(id);
+    if (!ok) return w.reject(new Error(body));
+    try { w.resolve(JSON.parse(body)); } catch (e) { w.reject(new Error('Onverwacht antwoord. Klopt het adres van Paperless?')); }
+  },
+  loggedIn(error) {
+    if (!error) return root('home');
+    toast(error);
+    const b = $('login');
+    if (b) { b.disabled = false; b.textContent = 'Verbinden'; }
+  },
+  added(n) { toast((n === 1 ? 'Bestand' : n + ' bestanden') + ' klaargezet. Niets invullen nodig.'); },
+  queue(count, error) {
+    queueCount = count; queueError = error;
+    const box = $('queue');
+    if (box) box.replaceWith(queueNote());
+  },
+  sent(n) {
+    toast((n === 1 ? 'Verstuurd!' : n + ' verstuurd!') + ' Paperless verwerkt het nu.');
+    // Verwerken duurt even; daarna het overzicht verversen als je daar nog bent.
+    setTimeout(() => { if (view.name === 'home' && window.scrollY < 40) render(); }, 20000);
+  },
+  opened() { $('toast').hidden = true; },
+  back() {
+    if (!$('shade').hidden) { $('shade').hidden = true; return true; }
+    if (history_.length) { view = history_.pop(); render(); return true; }
+    if (view.name !== 'home') { root('home'); return true; }
+    return false;
+  }
+};
+render();
+Native.queueStatus();
+</script>
+</body>
+</html>
