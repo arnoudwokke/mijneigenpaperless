@@ -69,6 +69,7 @@ public class MainActivity extends AppCompatActivity {
     private WebView web;
     private File queue;
     private File metaDir;
+    private volatile String pendingMeta;
 
     private final ActivityResultLauncher<IntentSenderRequest> scanResult =
             registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), result -> {
@@ -282,8 +283,6 @@ public class MainActivity extends AppCompatActivity {
             }
         });
     }
-
-    private volatile String pendingMeta;
 
     private File[] pending() {
         File[] files = queue.listFiles((dir, name) -> name.contains("__"));
