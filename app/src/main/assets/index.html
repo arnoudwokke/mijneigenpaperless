@@ -53,6 +53,15 @@ nav .scan{width:82px;height:82px;margin-top:-42px;border-radius:30px;background:
 nav .scan svg{width:34px;height:34px}
 .shade{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;z-index:2}
 .sheet{width:100%;background:var(--bg);border-radius:28px 28px 0 0;padding:22px 20px 28px;display:flex;flex-direction:column;gap:12px}
+select{width:100%;height:54px;padding:0 14px;border:2px solid transparent;border-radius:18px;background:var(--card);font-size:16px;color:var(--ink)}
+select:focus{outline:0;border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 16px;border-radius:99px;background:var(--card);font-weight:700;text-align:center}
+.chips button.on{background:var(--accent);color:#fff}
+details{background:var(--card);border-radius:18px;padding:14px 16px}
+summary{font-weight:700;min-height:28px;cursor:pointer}
+details[open] summary{margin-bottom:12px}
+details>*+*{margin-top:10px}
 .seg{display:flex;gap:8px}
 .seg button{flex:1;height:48px;border-radius:16px;background:var(--card);text-align:center;font-weight:700}
 .seg button.on{background:var(--accent);color:#fff}
@@ -90,6 +99,11 @@ const get = path => new Promise((resolve, reject) => {
   const id = nextRequest++;
   waiting.set(id, {resolve, reject});
   Native.get(id, path);
+});
+const patch = (path, body) => new Promise((resolve, reject) => {
+  const id = nextRequest++;
+  waiting.set(id, {resolve, reject});
+  Native.patch(id, path, JSON.stringify(body));
 });
 
 let tags = new Map(), people = new Map(), types = new Map();
@@ -224,7 +238,51 @@ function doc(main) {
     el('small', {textContent:[people.get(d.correspondent), dateOf(d), types.get(d.document_type)].filter(Boolean).join(' · ')}),
     pills,
     el('button', {className:'primary', textContent:'Openen', onclick:() => open(false)}),
-    el('button', {className:'secondary', textContent:'Delen', onclick:() => open(true)}));
+    el('button', {className:'secondary', textContent:'Delen', onclick:() => open(true)}),
+    el('button', {className:'secondary', textContent:'Gegevens aanpassen', onclick:() => go({name:'edit', doc:d})}));
+}
+
+function options(map, current) {
+  const select = el('select');
+  select.append(el('option', {value:'', textContent:'(geen)'}));
+  for (const [id, name] of [...map].sort((a,b) => String(a[1].name || a[1]).localeCompare(String(b[1].name || b[1]), 'nl')))
+    select.append(el('option', {value:String(id), textContent:name.name || name, selected:id === current}));
+  return select;
+}
+function tagChips(chosen, all) {
+  const box = el('div', {className:'chips'});
+  for (const t of all) {
+    const b = el('button', {textContent:t.name, className:chosen.has(t.id) ? 'on' : '', onclick:() => {
+      if (chosen.has(t.id)) chosen.delete(t.id); else chosen.add(t.id);
+      b.className = chosen.has(t.id) ? 'on' : '';
+    }});
+    box.append(b);
+  }
+  return box;
+}
+// Alles hier is optioneel: leeg laten mag altijd, een document heeft nergens een verplicht veld.
+function edit(main) {
+  const d = view.doc;
+  const title = el('input', {type:'text', value:d.title, ariaLabel:'Titel'});
+  const who = options(people, d.correspondent), kind = options(types, d.document_type);
+  const chosen = new Set(d.tags);
+  const save = el('button', {className:'primary', textContent:'Opslaan', onclick:async () => {
+    save.disabled = true; save.textContent = 'Opslaan…';
+    try {
+      const fresh = await patch('/api/documents/' + d.id + '/', {
+        title:title.value.trim() || d.title,
+        correspondent:who.value ? Number(who.value) : null,
+        document_type:kind.value ? Number(kind.value) : null,
+        tags:[...chosen]});
+      Object.assign(d, fresh);
+      history_.pop(); view = {name:'doc', doc:d}; render();
+      toast('Opgeslagen');
+    } catch (e) { save.disabled = false; save.textContent = 'Opslaan'; toast(e.message); }
+  }});
+  main.append(el('button', {className:'sq', ariaLabel:'Terug', onclick:() => app.back()}, icon('back')),
+    el('h1', {textContent:'Gegevens'}),
+    el('label', null, 'Titel', title), el('label', null, 'Afzender', who), el('label', null, 'Soort', kind),
+    el('b', {textContent:'Labels'}), tagChips(chosen, [...tags.values()].filter(t => !t.is_inbox_tag)), save);
 }
 
 function field(label, props) {
@@ -262,12 +320,25 @@ function settingsView(main) {
 function addSheet() {
   const shade = $('shade');
   const choose = action => () => { shade.hidden = true; action(); };
+  const title = el('input', {type:'text', placeholder:'Titel', ariaLabel:'Titel'});
+  const chosen = new Set();
+  const available = [...tags.values()].filter(t => !t.is_inbox_tag);
+  const details = available.length ? el('details', null, el('summary', {textContent:'Details meegeven (niet verplicht)'}),
+    title, tagChips(chosen, available)) : null;
+  // Details alleen meesturen als je ze echt hebt ingevuld.
+  const meta = () => {
+    const m = {};
+    if (title.value.trim()) m.title = title.value.trim();
+    if (chosen.size) m.tags = [...chosen];
+    return Object.keys(m).length ? JSON.stringify(m) : '';
+  };
   shade.replaceChildren(el('div', {className:'sheet'},
     el('b', {textContent:'Toevoegen'}),
     el('div', {className:'muted', textContent:'Kies en klaar. Je hoeft niets in te vullen.'}),
-    el('button', {className:'primary', textContent:'Scannen', onclick:choose(() => Native.scan())}),
-    el('button', {className:'secondary', textContent:'Foto kiezen', onclick:choose(() => Native.pick(true))}),
-    el('button', {className:'secondary', textContent:'Bestand kiezen', onclick:choose(() => Native.pick(false))})));
+    el('button', {className:'primary', textContent:'Scannen', onclick:choose(() => Native.scan(meta()))}),
+    el('button', {className:'secondary', textContent:'Foto kiezen', onclick:choose(() => Native.pick(true, meta()))}),
+    el('button', {className:'secondary', textContent:'Bestand kiezen', onclick:choose(() => Native.pick(false, meta()))}),
+    details));
   shade.onclick = e => { if (e.target === shade) shade.hidden = true; };
   shade.hidden = false;
 }
@@ -284,9 +355,9 @@ function render() {
   const main = $('main'), loggedIn = settings().loggedIn;
   main.replaceChildren();
   $('shade').hidden = true;
-  $('nav').hidden = !loggedIn || view.name === 'doc' || view.name === 'settings';
+  $('nav').hidden = !loggedIn || view.name === 'doc' || view.name === 'edit' || view.name === 'settings';
   drawNav(view.name);
-  const screen = !loggedIn ? login : {home, search, doc, settings:settingsView}[view.name];
+  const screen = !loggedIn ? login : {home, search, doc, edit, settings:settingsView}[view.name];
   const mine = generation;
   Promise.resolve(screen(main)).catch(e => {
     if (mine !== generation) return;

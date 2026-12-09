@@ -68,18 +68,19 @@ public class MainActivity extends AppCompatActivity {
     private Api api;
     private WebView web;
     private File queue;
+    private File metaDir;
 
     private final ActivityResultLauncher<IntentSenderRequest> scanResult =
             registerForActivityResult(new ActivityResultContracts.StartIntentSenderForResult(), result -> {
                 GmsDocumentScanningResult scan = GmsDocumentScanningResult.fromActivityResultIntent(result.getData());
                 if (result.getResultCode() != RESULT_OK || scan == null || scan.getPdf() == null) return;
                 String stamp = new SimpleDateFormat("yyyy-MM-dd HH.mm", Locale.ROOT).format(new Date());
-                enqueue(Arrays.asList(scan.getPdf().getUri()), "Scan " + stamp + ".pdf");
+                enqueue(Arrays.asList(scan.getPdf().getUri()), "Scan " + stamp + ".pdf", pendingMeta);
             });
 
     private final ActivityResultLauncher<String[]> pickResult =
             registerForActivityResult(new ActivityResultContracts.OpenMultipleDocuments(), uris -> {
-                if (uris != null && !uris.isEmpty()) enqueue(uris, null);
+                if (uris != null && !uris.isEmpty()) enqueue(uris, null, pendingMeta);
             });
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -90,6 +91,8 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(state);
         queue = new File(getFilesDir(), "queue");
         queue.mkdirs();
+        metaDir = new File(getFilesDir(), "queue-meta");
+        metaDir.mkdirs();
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(ContextCompat.getColor(this, R.color.bg));
@@ -213,7 +216,7 @@ public class MainActivity extends AppCompatActivity {
         if (uris.isEmpty()) {
             Toast.makeText(this, "Hier zit geen bestand bij", Toast.LENGTH_LONG).show();
         } else {
-            enqueue(uris, null);
+            enqueue(uris, null, null);
         }
     }
 
@@ -231,7 +234,17 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /** Eerst een eigen kopie maken: de toegang tot een gedeeld bestand is tijdelijk. */
-    private void enqueue(List<Uri> uris, String forcedName) {
+    private void enqueue(List<Uri> uris, String forcedName, String metaJson) {
+        pendingMeta = null;
+        JSONObject meta = null;
+        try {
+            if (metaJson != null && !metaJson.isEmpty()) meta = new JSONObject(metaJson);
+        } catch (org.json.JSONException ignored) {
+            // Kapotte details: dan gaat het bestand gewoon zonder.
+        }
+        // Eén titel voor meerdere bestanden zou ze allemaal hetzelfde noemen.
+        if (meta != null && uris.size() > 1) meta.remove("title");
+        final JSONObject details = meta;
         FILES.execute(() -> {
             int added = 0;
             for (Uri uri : uris) {
@@ -247,7 +260,17 @@ public class MainActivity extends AppCompatActivity {
                     part.delete();
                     continue;
                 }
-                if (part.renameTo(new File(queue, System.nanoTime() + "__" + name))) added++;
+                File target = new File(queue, System.nanoTime() + "__" + name);
+                if (part.renameTo(target)) {
+                    added++;
+                    if (details != null) {
+                        try (OutputStream out = new FileOutputStream(new File(metaDir, target.getName()))) {
+                            out.write(details.toString().getBytes("UTF-8"));
+                        } catch (IOException ignored) {
+                            // Zonder details versturen is beter dan niet versturen.
+                        }
+                    }
+                }
             }
             int count = added;
             if (count < uris.size()) {
@@ -259,6 +282,8 @@ public class MainActivity extends AppCompatActivity {
             }
         });
     }
+
+    private volatile String pendingMeta;
 
     private File[] pending() {
         File[] files = queue.listFiles((dir, name) -> name.contains("__"));
@@ -279,8 +304,18 @@ public class MainActivity extends AppCompatActivity {
                 for (File file : pending()) {
                     reportQueue("");
                     try {
-                        api.upload(file, file.getName().substring(file.getName().indexOf("__") + 2));
+                        JSONObject meta = null;
+                        File sidecar = new File(metaDir, file.getName());
+                        if (sidecar.isFile()) {
+                            try (InputStream in = new java.io.FileInputStream(sidecar)) {
+                                meta = new JSONObject(Api.text(in));
+                            } catch (Exception ignored) {
+                                // Kapot: zonder details versturen.
+                            }
+                        }
+                        api.upload(file, file.getName().substring(file.getName().indexOf("__") + 2), meta);
                         file.delete();
+                        sidecar.delete();
                         sent++;
                     } catch (IOException e) {
                         error = String.valueOf(e.getMessage());
@@ -373,6 +408,19 @@ public class MainActivity extends AppCompatActivity {
         }
 
         @JavascriptInterface
+        public void patch(int request, String path, String json) {
+            // Alleen een bestaand document wijzigen, niets anders.
+            if (!path.matches("/api/documents/\\d+/")) return;
+            network.execute(() -> {
+                try {
+                    js("app.reply(" + request + ",true," + JSONObject.quote(api.patch(path, json)) + ")");
+                } catch (IOException e) {
+                    js("app.reply(" + request + ",false," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void get(int request, String path) {
             if (!path.startsWith("/api/")) return;
             network.execute(() -> {
@@ -385,7 +433,8 @@ public class MainActivity extends AppCompatActivity {
         }
 
         @JavascriptInterface
-        public void scan() {
+        public void scan(String metaJson) {
+            pendingMeta = metaJson;
             runOnUiThread(() -> {
                 GmsDocumentScannerOptions options = new GmsDocumentScannerOptions.Builder()
                         .setGalleryImportAllowed(true)
@@ -400,7 +449,8 @@ public class MainActivity extends AppCompatActivity {
         }
 
         @JavascriptInterface
-        public void pick(boolean imagesOnly) {
+        public void pick(boolean imagesOnly, String metaJson) {
+            pendingMeta = metaJson;
             runOnUiThread(() -> pickResult.launch(imagesOnly
                     ? new String[]{"image/*"} : new String[]{"application/pdf", "image/*", "text/plain"}));
         }
@@ -414,7 +464,7 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public void discardQueue() {
             UPLOADS.execute(() -> {
-                for (File file : pending()) file.delete();
+                for (File file : pending()) { file.delete(); new File(metaDir, file.getName()).delete(); }
                 reportQueue("");
             });
         }

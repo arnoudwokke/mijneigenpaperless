@@ -13,6 +13,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import org.json.JSONArray;
 import java.nio.charset.StandardCharsets;
 
 /** Praat met de API van Paperless-ngx. Alle methodes blokkeren: nooit op de UI-thread. */
@@ -111,10 +112,37 @@ final class Api {
         return new JSONObject(text(c.getInputStream())).getString("token");
     }
 
-    /** Alleen het bestand gaat mee; titel, afzender en labels bepaalt Paperless zelf. */
-    void upload(File file, String name) throws IOException {
+    /** Wijzigt een document of geeft het nieuwe document terug. Alleen PATCH, alleen documenten. */
+    String patch(String path, String json) throws IOException {
+        HttpURLConnection c = open(path);
+        c.setRequestMethod("PATCH");
+        c.setDoOutput(true);
+        c.setRequestProperty("Content-Type", "application/json");
+        try (OutputStream out = c.getOutputStream()) {
+            out.write(json.getBytes(StandardCharsets.UTF_8));
+        }
+        check(c);
+        return text(c.getInputStream());
+    }
+
+    private static void field(ByteArrayOutputStream out, String boundary, String name, String value) throws IOException {
+        out.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"" + name + "\"\r\n\r\n" + value + "\r\n")
+                .getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Het bestand gaat altijd mee. Titel, labels en dergelijke alleen als je ze zelf hebt ingevuld (meta mag null zijn). */
+    void upload(File file, String name, JSONObject meta) throws IOException {
         String boundary = "----papier" + System.nanoTime();
-        byte[] head = ("--" + boundary + "\r\nContent-Disposition: form-data; name=\"document\"; filename=\""
+        ByteArrayOutputStream fields = new ByteArrayOutputStream();
+        if (meta != null) {
+            String title = meta.optString("title", "").trim();
+            if (!title.isEmpty()) field(fields, boundary, "title", title.replaceAll("[\\r\\n]", " "));
+            JSONArray tags = meta.optJSONArray("tags");
+            for (int i = 0; tags != null && i < tags.length(); i++) field(fields, boundary, "tags", String.valueOf(tags.optInt(i)));
+            if (meta.optInt("correspondent", 0) > 0) field(fields, boundary, "correspondent", String.valueOf(meta.optInt("correspondent")));
+            if (meta.optInt("document_type", 0) > 0) field(fields, boundary, "document_type", String.valueOf(meta.optInt("document_type")));
+        }
+        byte[] head = (fields.toString("UTF-8") + "--" + boundary + "\r\nContent-Disposition: form-data; name=\"document\"; filename=\""
                 + name.replaceAll("[\"\\r\\n]", "_") + "\"\r\nContent-Type: application/octet-stream\r\n\r\n")
                 .getBytes(StandardCharsets.UTF_8);
         byte[] tail = ("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8);
