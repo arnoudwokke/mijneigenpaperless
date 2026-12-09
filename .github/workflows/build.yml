@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -34,3 +36,11 @@ jobs:
         with:
           name: ArnoudsPaperless-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+      # Losse APK als release, zodat je hem direct op je telefoon kunt downloaden (geen zip).
+      - name: Publish APK as release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk arnouds-paperless.apk
+          gh release view laatste >/dev/null 2>&1 || gh release create laatste --title "Laatste versie" --notes "Laatste build van de hoofdbranch."
+          gh release upload laatste arnouds-paperless.apk --clobber
